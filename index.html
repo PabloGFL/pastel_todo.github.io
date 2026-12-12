@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cosy Paws To-Do</title>
-<meta name="claude:search" content="A pastel, kawaii-style to-do list app with cat stickers. You add tasks, check them off for confetti, switch between pastel colour themes, and drag stickers around a decorating board. Includes a blue and lilac island-flavoured theme and lets you upload your own images as stickers. Tasks can have deadlines and alarms, and you can keep several separate lists.">
+<meta name="claude:search" content="A pastel, kawaii-style to-do list app with cat stickers. You add tasks, check them off for confetti, switch between pastel colour themes, and drag stickers around a decorating board. Includes a blue and lilac island-flavoured theme and lets you upload your own images as stickers. Tasks can have deadlines and alarms, and you can keep several separate lists. Colours can be chosen for the whole app, each list and each task.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Pacifico&display=swap">
 <style>
 :root{--ink:#4a3f5c;--on:#3b2f4d;--card:rgba(255,255,255,.72);--mix:55%;--bg:linear-gradient(135deg,#ffd6e8,#d6e6ff);--acc:#ff8fc0;
@@ -62,6 +62,12 @@ input[type=datetime-local]{font:inherit;color:var(--ink);padding:8px 10px;border
 .al{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(92%,420px);z-index:10;background:var(--acc);color:var(--on);border-radius:22px;padding:12px 16px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-weight:600}
 .al div{margin-bottom:4px}
 .al button{margin-top:6px;background:rgba(255,255,255,.5);border-radius:99px;padding:4px 14px}
+.sw.s{width:28px;height:28px;border-width:2px}
+input.cp{width:46px;height:30px;padding:0;border:2px solid var(--acc);border-radius:10px;background:var(--card)}
+.dt input[type=color]{height:38px;padding:2px;border:2px solid var(--acc);border-radius:12px;background:var(--card);width:100%}
+.bar{background:color-mix(in srgb,var(--lc,var(--acc)) 25%,transparent)}
+.bar i{background:var(--lc,var(--acc))}
+#list{border-left:6px solid var(--lc,var(--acc));padding-left:8px!important;border-radius:8px}
 </style>
 </head>
 <body>
@@ -75,6 +81,7 @@ input[type=datetime-local]{font:inherit;color:var(--ink);padding:8px 10px;border
   <section class="card" id="style" hidden>
     <p class="hint">Pick a colour theme</p>
     <div class="row" id="pals"></div>
+    <p class="hint" style="margin-top:12px">Or make your own colours</p><div class="row" id="cust"></div>
     <p class="hint" style="margin-top:12px">Background pattern</p>
     <div class="row" id="pats"></div>
   </section>
@@ -82,7 +89,8 @@ input[type=datetime-local]{font:inherit;color:var(--ink);padding:8px 10px;border
   <section class="card">
     <div class="row" id="lists"></div>
     <div class="row" id="lform" hidden style="margin-top:8px"><input type="text" id="lname" placeholder="List name" maxlength="30" aria-label="List name"><button class="pill" id="lsave">Save</button></div>
-    <div class="row" style="margin-top:6px"><button class="x" id="lnew">＋ New list</button><button class="x" id="lren">✏️ Rename</button><button class="x" id="ldel">🗑 Delete list</button></div>
+    <div class="row" id="lcol" hidden style="margin-top:8px"></div>
+    <div class="row" style="margin-top:6px"><button class="x" id="lnew">＋ New list</button><button class="x" id="lren">✏️ Rename / colour</button><button class="x" id="ldel">🗑 Delete list</button></div>
     <div class="bar"><i id="fill"></i><div id="runner"></div></div>
     <div id="prog"></div>
   </section>
@@ -91,6 +99,7 @@ input[type=datetime-local]{font:inherit;color:var(--ink);padding:8px 10px;border
     <div class="row"><input type="text" id="inp" placeholder="What shall we do today?" maxlength="120" aria-label="New task"><button class="pill" id="add">Add</button></div>
     <div class="row" id="cats" style="margin-top:10px"></div>
     <div class="row" style="margin-top:10px"><label class="dt">⏰ Deadline<input type="datetime-local" id="due"></label><label class="dt">🔔 Alarm<input type="datetime-local" id="alm"></label></div>
+    <div class="row" id="tcol" style="margin-top:10px"></div>
     <p class="hint" id="notif" style="margin:10px 0 0"></p>
   </section>
 
@@ -118,21 +127,21 @@ const R=s=>s.startsWith('c:')?cat(...s.split(':').slice(1)):s.startsWith('data:'
 const CATS=[['🌸','Self-care'],['📚','Study'],['🏡','Home'],['💼','Work'],['🐾','Pets'],['✨','Fun']];
 const CS=['#ffd1dc','#cfe2ff','#e3d4ff','#ffe3c9','#d4f5e4','#fff1b8'].map((c,i)=>`c:${c}:${i%2}`);
 const EM=['😻','🐾','🌸','🌺','🌈','⭐','✨','💙','💜','🍓','🧁','🦋','🛸','🌴','🍑','☁️','🎀','🍡','🧸','🐟'];
-const PAL={cotton:[['#ffd6e8','#ffe9f3','#d6e6ff'],'#ff8fc0','Cotton candy'],lilac:[['#e6d9ff','#f6dcff','#ffd9f0'],'#b08cf5','Lilac'],mint:[['#d4f5e4','#e8fbd9','#fff3c9'],'#5ec9a0','Mint'],peach:[['#ffe0cc','#ffecd1','#ffd0e0'],'#ff9a76','Peach'],ohana:[['#b9d7ff','#cfc4ff','#f3c8ee'],'#6a9bf0','Ohana blue'],rainbow:[['#ffd1dc','#ffe8c7','#fff7bf','#d4f5dd','#cfe8ff','#e3d4ff'],'#c18ff0','Rainbow']};
+const PAL={cotton:[['#ffd6e8','#ffe9f3','#d6e6ff'],'#ff8fc0','Cotton candy'],lilac:[['#e6d9ff','#f6dcff','#ffd9f0'],'#b08cf5','Lilac'],mint:[['#d4f5e4','#e8fbd9','#fff3c9'],'#5ec9a0','Mint'],peach:[['#ffe0cc','#ffecd1','#ffd0e0'],'#ff9a76','Peach'],ohana:[['#b9d7ff','#cfc4ff','#f3c8ee'],'#6a9bf0','Ohana blue'],rainbow:[['#ffd1dc','#ffe8c7','#fff7bf','#d4f5dd','#cfe8ff','#e3d4ff'],'#c18ff0','Rainbow'],sky:[['#cdeeff','#e0f7ff','#d6e6ff'],'#5bb8e8','Sky'],lemon:[['#fff6bf','#fffbe0','#ffe9c7'],'#f0c419','Lemon'],rose:[['#ffd0d8','#ffe3e8','#f9d6f5'],'#f27a96','Rose'],sage:[['#dbeedc','#eef5dc','#d6ecec'],'#7bb88a','Sage'],sunset:[['#ffd1b8','#ffc8d8','#e3c8ff'],'#f08a6a','Sunset'],berry:[['#f3c6ec','#e0c8ff','#c8d4ff'],'#b765d8','Berry']};
 const W='rgba(255,255,255,.45)';
 const PAT={none:['None','linear-gradient(transparent,transparent)'],dots:['Dots',`radial-gradient(${W} 2.5px,transparent 3px) 0 0/24px 24px`],gingham:['Gingham',`repeating-linear-gradient(0deg,${W} 0 16px,transparent 16px 32px),repeating-linear-gradient(90deg,${W} 0 16px,transparent 16px 32px)`]};
 const MSG=['Meow-velous!','Purr-fect!','You did it!','Pawsitively great!','So proud of you!','Sparkly work!'];
 let S=null;try{S=JSON.parse(localStorage.getItem('cosy1'))}catch(e){}
 S=S||{tasks:[{id:1,text:'Pet the cat',cat:4,done:false,st:CS[0]},{id:2,text:'Tap the circle to finish a task',cat:5,done:false},{id:3,text:'Try a new colour theme',cat:0,done:false,st:'🎀'}],board:[],pal:'cotton',pat:'dots',custom:[],title:'My cosy to-do'};
 const save=()=>{try{localStorage.setItem('cosy1',JSON.stringify(S))}catch(e){}};
-S.lists=S.lists||[{id:1,name:'🌸 My tasks'}];S.cur=S.cur||S.lists[0].id;S.tasks.forEach(t=>{t.l=t.l||S.lists[0].id});
-let sel=0,flt='all',target=null,tm,edit=null,lm=null;
+S.lists=S.lists||[{id:1,name:'🌸 My tasks'}];S.cur=S.cur||S.lists[0].id;S.cust=S.cust||['#ffd6e8','#d6e6ff','#ff8fc0'];S.tasks.forEach(t=>{t.l=t.l||S.lists[0].id});
+let sel=0,flt='all',target=null,tm,edit=null,lm=null,ncol='',lc='';
 const all=()=>[...CS,...EM,...S.custom];
 const uid=()=>Date.now()+Math.random();
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(tm);tm=setTimeout(()=>e.classList.remove('show'),1900)};
 function confetti(){const set=['✨','🌸','💖','⭐','🐾','🌈'];for(let i=0;i<16;i++){const e=document.createElement('span');e.className='cf';e.textContent=set[i%6];e.style.setProperty('--dx',(Math.random()*340-170)+'px');e.style.setProperty('--dy',(Math.random()*-300-40)+'px');document.body.appendChild(e);setTimeout(()=>e.remove(),1000)}}
-function theme(){const [c,a]=PAL[S.pal],r=document.documentElement.style;r.setProperty('--bg',`linear-gradient(135deg,${c.join(',')})`);r.setProperty('--acc',a);r.setProperty('--pat',PAT[S.pat][1])}
-function drawStyle(){drawLists();
+function theme(){const [c,a]=S.pal==='custom'?[[S.cust[0],S.cust[1]],S.cust[2]]:PAL[S.pal],r=document.documentElement.style;r.setProperty('--bg',`linear-gradient(135deg,${c.join(',')})`);r.setProperty('--acc',a);r.setProperty('--pat',PAT[S.pat][1])}
+function drawStyle(){drawLists();drawCols();$('#cust').innerHTML=['Top','Bottom','Buttons'].map((n,i)=>`<label class="dt" style="min-width:90px;flex:none">${n}<input type="color" data-n="${i}" value="${S.cust[i]}"></label>`).join('');
   $('#pals').innerHTML=Object.entries(PAL).map(([k,v])=>`<button class="sw ${S.pal===k?'on':''}" data-p="${k}" title="${v[2]}" aria-label="${v[2]}" style="background:linear-gradient(135deg,${v[0].join(',')})"></button>`).join('');
   $('#pats').innerHTML=Object.entries(PAT).map(([k,v])=>`<button class="pill ${S.pat===k?'on':''}" data-t="${k}">${v[0]}</button>`).join('');
 }
@@ -143,7 +152,7 @@ function render(){
   $('#cats').innerHTML=CATS.map((c,i)=>`<button class="ch ${sel===i?'on':''}" style="--c:var(--c${i})" data-c="${i}">${c[0]} ${c[1]}</button>`).join('');
   $('#filters').innerHTML=[['all','All'],['todo','To do'],['done','Done']].map(([k,l])=>`<button class="ch ${flt===k?'on':''}" style="--c:var(--c3)" data-f="${k}">${l}</button>`).join('');
   const L=T.filter(t=>flt==='all'||(flt==='done')===t.done);
-  $('#list').innerHTML=L.map(t=>`<li class="t ${t.done?'d':''} ${od(t)?'od':''}" style="--c:var(--c${t.cat})"><button class="ck" data-a="tg" data-i="${t.id}" aria-label="Toggle done">${t.done?'✓':''}</button><span class="tx">${CATS[t.cat][0]} ${esc(t.text)}${meta(t)}</span><button class="st" data-a="sk" data-i="${t.id}" aria-label="Choose sticker">${t.st?R(t.st):'🎀'}</button><button class="x" data-a="rm" data-i="${t.id}" aria-label="Delete">✕</button></li>`).join('')||'<li style="text-align:center;opacity:.7;padding:12px">Nothing in this list 🌸</li>';
+  $('#list').innerHTML=L.map(t=>`<li class="t ${t.done?'d':''} ${od(t)?'od':''}" data-id="${t.id}" style="--c:${t.col||'var(--c'+t.cat+')'}"><button class="ck" data-a="tg" data-i="${t.id}" aria-label="Toggle done">${t.done?'✓':''}</button><span class="tx">${CATS[t.cat][0]} ${esc(t.text)}${meta(t)}</span><button class="st" data-a="sk" data-i="${t.id}" aria-label="Choose sticker">${t.st?R(t.st):'🎀'}</button><button class="x" data-a="rm" data-i="${t.id}" aria-label="Delete">✕</button></li>`).join('')||'<li style="text-align:center;opacity:.7;padding:12px">Nothing in this list 🌸</li>';
   $('#board').innerHTML=(S.board.length?'':'<p>Your sticker board – tap a sticker below, then drag it anywhere ✨</p>')+S.board.map(b=>`<div class="b" data-id="${b.id}" style="left:${b.x}%;top:${b.y}%;width:${b.z}px;font-size:${b.z}px">${R(b.s)}<i>✕</i></div>`).join('');
   const tk=S.tasks.find(t=>t.id===target);
   $('#trayHint').textContent=tk?`Pick a sticker for “${tk.text}”`:'Tap a sticker to add it to your board';
@@ -152,16 +161,20 @@ function render(){
 }
 const fmt=s=>new Date(s).toLocaleString([],{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const od=t=>!t.done&&t.due&&new Date(t.due)<new Date();
-const meta=t=>`<div class="meta">${t.due?`${od(t)?'<b>⚠️ Overdue · </b>':''}⏰ ${fmt(t.due)} `:''}${t.al?`🔔 ${fmt(t.al)}${t.fired?' (rang)':''} `:''}<button class="x" data-a="ed" data-i="${t.id}">${t.due||t.al?'✏️ edit':'＋ deadline / alarm'}</button>${t.due||t.al?`<button class="x" data-a="ics" data-i="${t.id}">📅 calendar</button>`:''}</div>${edit===t.id?`<div class="row" style="margin-top:6px"><label class="dt">⏰ Deadline<input type="datetime-local" value="${t.due||''}"></label><label class="dt">🔔 Alarm<input type="datetime-local" value="${t.al||''}"></label><button class="pill" data-a="sv" data-i="${t.id}">Save</button></div>`:''}`;
-function drawLists(){$('#lists').innerHTML=S.lists.map(l=>`<button class="ch ${l.id===S.cur?'on':''}" style="--c:var(--c3)" data-l="${l.id}">${esc(l.name)} (${S.tasks.filter(t=>t.l===l.id&&!t.done).length})</button>`).join('');$('#ldel').hidden=S.lists.length<2;notifSt()}
+const meta=t=>`<div class="meta">${t.due?`${od(t)?'<b>⚠️ Overdue · </b>':''}⏰ ${fmt(t.due)} `:''}${t.al?`🔔 ${fmt(t.al)}${t.fired?' (rang)':''} `:''}<button class="x" data-a="ed" data-i="${t.id}">${t.due||t.al?'✏️ edit':'＋ deadline / alarm'}</button>${t.due||t.al?`<button class="x" data-a="ics" data-i="${t.id}">📅 calendar</button>`:''}</div>${edit===t.id?`<div class="row" style="margin-top:6px"><label class="dt">⏰ Deadline<input type="datetime-local" value="${t.due||''}"></label><label class="dt">🔔 Alarm<input type="datetime-local" value="${t.al||''}"></label><button class="pill" data-a="sv" data-i="${t.id}">Save</button></div><div class="row" style="margin-top:6px"><span class="hint" style="margin:0;width:100%">Task colour</span>${sws('data-k',t.col)}</div>`:''}`;
+function drawLists(){$('#lists').innerHTML=S.lists.map(l=>`<button class="ch ${l.id===S.cur?'on':''}" style="--c:${l.col||'var(--c3)'}" data-l="${l.id}">${esc(l.name)} (${S.tasks.filter(t=>t.l===l.id&&!t.done).length})</button>`).join('');$('#ldel').hidden=S.lists.length<2;document.documentElement.style.setProperty('--lc',(S.lists.find(l=>l.id===S.cur)||{}).col||'var(--acc)');notifSt()}
 const NS=()=>'Notification' in window;
 function ask(){if(NS()&&Notification.permission==='default')Notification.requestPermission().then(notifSt)}
 function notifSt(){const p=NS()?Notification.permission:'none';$('#notif').innerHTML=(p==='granted'?'🔔 Notifications are on. ':p==='default'?'<button class="pill" id="en">Turn on notifications</button> ':'Notifications are not available here, so alarms show inside the app. ')+'<br>Alarms ring while the app is open. For alarms that work even when it is closed, tap 📅 calendar on a task.'}
 function beep(){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.setValueAtTime(.15,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.8);o.start();o.stop(c.currentTime+.8)}catch(e){}}
 function ring(){let ch=false;const now=Date.now();S.tasks.forEach(t=>{if(t.done||!t.al||t.fired||new Date(t.al)>now)return;t.fired=ch=true;const late=now-new Date(t.al)>12e4,body=(late?'Missed alarm':'Time for this task!')+(t.due?' · due '+fmt(t.due):'');$('#al').hidden=false;$('#al').insertAdjacentHTML('afterbegin',`<div>⏰ ${esc(t.text)}<br><small>${body}</small></div>`);beep();try{if(NS()&&Notification.permission==='granted')new Notification('🐱 '+t.text,{body,tag:String(t.id)})}catch(e){}});if(ch){save();render()}}
 function ics(t){const z=s=>s.replace(/[-:]/g,'')+'00',st=t.due||t.al,dm=t.due&&t.al?Math.max(0,Math.round((new Date(t.due)-new Date(t.al))/6e4)):0,nm=t.text.replace(/[,;\\\n]/g,' ');const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//CosyPaws//EN','BEGIN:VEVENT','UID:'+Math.round(t.id)+'@cosypaws','DTSTAMP:'+new Date().toISOString().replace(/[-:.]/g,'').slice(0,15)+'Z','DTSTART:'+z(st),'SUMMARY:'+nm];if(t.al)L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+nm,'TRIGGER:-PT'+dm+'M','END:VALARM');L.push('END:VEVENT','END:VCALENDAR');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([L.join('\r\n')],{type:'text/calendar'}));a.download='task.ics';a.click()}
+const COL=['#ffc8de','#ffb3c6','#f9c6e8','#f1c9f5','#e3d4ff','#d3c8ff','#b9c8ff','#c5dcff','#bfeef2','#b8f0e0','#c6f2dc','#d9f2b4','#f5f7b5','#fff1b8','#ffe3b3','#ffd9bf','#ffcbb8','#e8d5c4','#d6e0e8','#f2f2f2'];
+const sws=(a,cur)=>`<button class="ch ${cur?'':'on'}" style="--c:var(--card)" ${a}="">Auto</button>`+COL.map(c=>`<button class="sw s ${cur===c?'on':''}" ${a}="${c}" style="background:${c}" aria-label="Colour ${c}"></button>`).join('')+`<input type="color" class="cp" ${a}="" value="${/^#[0-9a-f]{6}$/i.test(cur||'')?cur:'#ffc8de'}" aria-label="Custom colour">`;
+function drawCols(){$('#tcol').innerHTML='<span class="hint" style="margin:0;width:100%">Task colour (Auto uses the category colour)</span>'+sws('data-k',ncol);$('#lcol').innerHTML='<span class="hint" style="margin:0;width:100%">List colour</span>'+sws('data-g',lc)}
+const setTc=(el,k)=>{const li=el.closest('li'),t=S.tasks.find(x=>String(x.id)===li.dataset.id);if(!t)return;if(k)t.col=k;else delete t.col;li.style.setProperty('--c',k||`var(--c${t.cat})`);li.querySelectorAll('[data-k]').forEach(x=>x.tagName==='BUTTON'&&x.classList.toggle('on',x.dataset.k===(k||'')));save()};
 function addBoard(s){const o={id:uid(),s,x:Math.random()*80+2,y:Math.random()*55+5,z:46};S.board.push(o);if(S.board.length>40)S.board.shift()}
-function addTask(){const v=$('#inp').value.trim();if(!v)return;const al=$('#alm').value;S.tasks.unshift({id:uid(),text:v,cat:sel,done:false,l:S.cur,due:$('#due').value,al});$('#inp').value=$('#due').value=$('#alm').value='';if(al)ask();save();render()}
+function addTask(){const v=$('#inp').value.trim();if(!v)return;const al=$('#alm').value;S.tasks.unshift({id:uid(),text:v,cat:sel,done:false,l:S.cur,due:$('#due').value,al,col:ncol||undefined});ncol='';drawCols();$('#inp').value=$('#due').value=$('#alm').value='';if(al)ask();save();render()}
 $('#add').onclick=addTask;$('#inp').onkeydown=e=>{if(e.key==='Enter')addTask()};
 $('#styleBtn').onclick=e=>{const h=$('#style').hidden=!$('#style').hidden;e.currentTarget.setAttribute('aria-expanded',String(!h))};
 $('#style').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p)S.pal=b.dataset.p;if(b.dataset.t)S.pat=b.dataset.t;theme();save();drawStyle()};
@@ -200,13 +213,20 @@ $('#title').onblur=e=>{S.title=e.target.textContent.trim()||'My cosy to-do';e.ta
 $('#title').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}};
 $('#title').textContent=S.title;$('#logo').innerHTML=cat('#e3d4ff','1');
 $('#lists').onclick=e=>{const b=e.target.closest('[data-l]');if(b){S.cur=+b.dataset.l;edit=null;save();render()}};
-const lf=m=>{lm=m;$('#lform').hidden=false;$('#lname').value=m==='ren'?S.lists.find(l=>l.id===S.cur).name:'';$('#lname').focus()};
+const lf=m=>{lm=m;lc=m==='ren'?(S.lists.find(l=>l.id===S.cur).col||''):'';$('#lform').hidden=$('#lcol').hidden=false;drawCols();$('#lname').value=m==='ren'?S.lists.find(l=>l.id===S.cur).name:'';$('#lname').focus()};
 $('#lnew').onclick=()=>lf('new');$('#lren').onclick=()=>lf('ren');
-$('#lsave').onclick=()=>{const v=$('#lname').value.trim();if(!v)return;if(lm==='ren')S.lists.find(l=>l.id===S.cur).name=v;else{const l={id:Date.now(),name:v};S.lists.push(l);S.cur=l.id}$('#lform').hidden=true;save();render()};
+$('#lsave').onclick=()=>{const v=$('#lname').value.trim();if(!v)return;if(lm==='ren'){const l=S.lists.find(l=>l.id===S.cur);l.name=v;l.col=lc}else{const l={id:Date.now(),name:v,col:lc};S.lists.push(l);S.cur=l.id}$('#lform').hidden=$('#lcol').hidden=true;save();render()};
 $('#lname').onkeydown=e=>{if(e.key==='Enter')$('#lsave').click()};
 let dc=false;$('#ldel').onclick=e=>{const b=e.target;if(!dc){dc=true;b.textContent='Sure? Tap again';setTimeout(()=>{dc=false;b.textContent='🗑 Delete list'},3000);return}dc=false;b.textContent='🗑 Delete list';S.tasks=S.tasks.filter(t=>t.l!==S.cur);S.lists=S.lists.filter(l=>l.id!==S.cur);S.cur=S.lists[0].id;save();render()};
 $('#notif').onclick=e=>{if(e.target.id==='en')ask()};
 $('#alx').onclick=()=>{$('#al').hidden=true;$('#al').querySelectorAll('div').forEach(d=>d.remove())};
+$('#tcol').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b){ncol=b.dataset.k;drawCols()}});
+$('#tcol').addEventListener('change',e=>{if(e.target.matches('input[data-k]')){ncol=e.target.value;drawCols()}});
+$('#lcol').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(b){lc=b.dataset.g;drawCols()}});
+$('#lcol').addEventListener('change',e=>{if(e.target.matches('input[data-g]')){lc=e.target.value;drawCols()}});
+$('#list').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b)setTc(b,b.dataset.k)});
+$('#list').addEventListener('change',e=>{if(e.target.matches('input[data-k]'))setTc(e.target,e.target.value)});
+$('#style').addEventListener('input',e=>{const n=e.target.dataset.n;if(n===undefined)return;S.cust[+n]=e.target.value;S.pal='custom';theme();save()});
 theme();render();setInterval(ring,15000);document.addEventListener('visibilitychange',()=>{ring();if(!edit)render()});ring();
 </script>
 </body>
